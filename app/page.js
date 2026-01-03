@@ -1,65 +1,78 @@
-import Image from "next/image";
+"use client";
+import { useState, useEffect } from "react";
+import axios from "axios";
+import { toast } from "react-toastify";
+import ContactForm from "../components/ContactForm";
+import ContactList from "../components/ContactList";
+
 
 export default function Home() {
+  const [contacts, setContacts] = useState([]);
+
+  // Load contacts on mount
+  useEffect(() => {
+    fetchContacts();
+  }, [contacts.length]);
+
+  const fetchContacts = async () => {
+    try {
+      const res = await axios.get(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/contacts`);
+      // console.log(res.data);
+      const data = res.data;
+      setContacts(data.contacts);
+    } catch (err) {
+      toast.error("Failed to fetch contacts");
+    }
+  };
+
+  const handleAddContact = async (newContact) => {
+    try {
+      // Optimistic update (optional, but good for UX) or wait for server
+      const res = await axios.post(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/contacts`, newContact);
+      setContacts((prevContacts) => [
+      res.data, 
+      ...(Array.isArray(prevContacts) ? prevContacts : [])
+    ]);
+      toast.success("Contact added successfully! 🚀");
+    } catch (err) {
+      toast.error("Error saving contact.");
+      console.error(err);
+    }
+  };
+
+  const handleDeleteContact = async (id) => {
+    // Confirm before delete
+    if (!confirm("Are you sure you want to delete this contact?")) return;
+
+    try {
+      await axios.delete(`${process.env.NEXT_PUBLIC_BACKEND_URL}/api/contacts/${id}`);
+      setContacts(contacts.filter((c) => c._id !== id));
+      toast.info("Contact deleted.");
+    } catch (err) {
+      toast.error("Could not delete contact.");
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen p-4 md:p-12 max-w-7xl mx-auto">
+      <header className="mb-10 text-center">
+        <h1 className="text-4xl font-extrabold text-indigo-900 tracking-tight">
+          <span className="text-indigo-600">Contacts</span> Manager
+        </h1>
+        <p className="text-slate-500 mt-2">Manage your connections with style.</p>
+      </header>
+
+      <div className="grid lg:grid-cols-12 gap-8 items-start">
+
+        <div className="lg:col-span-5 sticky top-8">
+          <ContactForm onAddContact={handleAddContact} />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+
+        <div className="lg:col-span-7">
+          <ContactList contacts={contacts} onDelete={handleDeleteContact} />
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
